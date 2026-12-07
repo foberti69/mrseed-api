@@ -7,13 +7,6 @@ import (
 )
 
 func (s *Store) SeedIfEmpty() error {
-	var count int
-	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM banks`).Scan(&count); err != nil {
-		return err
-	}
-	if count > 0 {
-		return nil
-	}
 	_, err := s.SeedArgentinaCatalog()
 	return err
 }
@@ -866,6 +859,10 @@ func (s *Store) SeedArgentinaCatalog() (map[string]int, error) {
 				}
 			}
 		}
+	}
+
+	if err := seedAutoInventory(tx, bankIDs, added); err != nil {
+		return nil, err
 	}
 
 	// Sample orders from Mar del Plata, Buenos Aires (only if they don't exist yet)
