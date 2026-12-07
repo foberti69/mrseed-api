@@ -26,22 +26,20 @@ services:
       - key: ADMIN_TOKEN
         generateValue: true
 
-  # 2. Storefront Web App (Static Site)
+  # 2. Storefront Web App (Node Web Service for dynamic per-product Open Graph previews)
   - type: web
     name: mrseed-web
-    runtime: static
+    runtime: node
     rootDir: web
+    plan: free
     buildCommand: npm install --include=dev && npm run build
-    staticPublishPath: dist
+    startCommand: npm start
+    healthCheckPath: /healthz
     envVars:
       - key: VITE_API_URL
         sync: false # Set to your public API URL, e.g. https://mrseed-api.onrender.com
-      - key: VITE_ADMIN_URL
-        sync: false # Set to your public Admin URL, e.g. https://mrseed-admin.onrender.com
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
+      - key: VITE_SITE_URL
+        sync: false # Set to your public Web URL, e.g. https://mrseed-web.onrender.com
 
   # 3. Admin Panel (Static Site)
   - type: web

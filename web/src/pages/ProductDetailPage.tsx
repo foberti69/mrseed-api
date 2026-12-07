@@ -14,6 +14,7 @@ export function ProductDetailPage() {
   const [activePhoto, setActivePhoto] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [copiedShare, setCopiedShare] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -28,10 +29,34 @@ export function ProductDetailPage() {
         setActivePhoto(res.product.main_image_url || FALLBACK_IMG);
         const defIdx = res.product.variants.findIndex((v) => v.presentation.includes('x4'));
         setSelectedVarIdx(defIdx >= 0 ? defIdx : 0);
+        document.title = `${res.product.name} — ${res.bank?.name || res.product.brand} | MrSeed`;
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'Producto no encontrado'))
       .finally(() => setLoading(false));
+    return () => {
+      document.title = 'MrSeed — Genéticas Certificadas INASE & Cultivo Indoor';
+    };
   }, [slug]);
+
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+    const shareTitle = product ? `${product.name} — ${bank?.name || product.brand} | MrSeed` : 'MrSeed';
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: shareTitle, url: shareUrl });
+        return;
+      } catch {
+        // user cancelled
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2200);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   if (loading) {
     return (
@@ -274,9 +299,21 @@ export function ProductDetailPage() {
                 </span>
               ) : null}
             </div>
-            <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-on-surface">
-              {product.name}
-            </h1>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-on-surface">
+                {product.name}
+              </h1>
+              <button
+                type="button"
+                onClick={handleShare}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-sage hover:bg-primary-container text-primary text-label-md font-label shrink-0 transition-colors"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  {copiedShare ? 'check' : 'share'}
+                </span>
+                <span>{copiedShare ? 'Copiado' : 'Compartir'}</span>
+              </button>
+            </div>
             {product.short_description && (
               <p className="text-body-md text-on-surface-muted">{product.short_description}</p>
             )}
