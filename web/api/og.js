@@ -64,7 +64,7 @@ function injectMeta(html, { title, description, image, url }) {
     );
 }
 
-async function fetchWithTimeout(url, asJson = true, timeoutMs = 4000) {
+async function fetchWithTimeout(url, asJson = true, timeoutMs = 8000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -99,13 +99,33 @@ export default async function handler(req, res) {
         : null;
 
   const [baseHtml, data] = await Promise.all([
-    fetchWithTimeout(`${siteUrl}/index.html`, false, 4000),
-    apiUrl ? fetchWithTimeout(apiUrl, true, 4000) : Promise.resolve(null),
+    fetchWithTimeout(`${siteUrl}/index.html`, false, 5000),
+    apiUrl ? fetchWithTimeout(apiUrl, true, 8000) : Promise.resolve(null),
   ]);
 
   if (!baseHtml) {
-    res.status(302).setHeader('Location', '/');
-    return res.end();
+    // Fallback minimal HTML with valid OG tags so WhatsApp/crawlers never get a broken 302 loop
+    const fallbackTitle = data?.product
+      ? `${data.product.name} — ${data.bank?.name || data.product.brand || 'MrSeed'} | MrSeed`
+      : 'MrSeed — Genéticas Certificadas INASE & Cultivo Indoor';
+    const fallbackDesc =
+      data?.product?.short_description ||
+      'Bancos nacionales e importados con trazabilidad INASE, fichas técnicas completas y 20% OFF por transferencia.';
+    const fallbackImg = data?.product?.main_image_url || `${siteUrl}/og-preview.jpg`;
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.status(200).send(`<!DOCTYPE html><html lang="es-AR"><head>
+<meta charset="UTF-8" />
+<title>${escapeHtml(fallbackTitle)}</title>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="MrSeed Argentina" />
+<meta property="og:title" content="${escapeHtml(fallbackTitle)}" />
+<meta property="og:description" content="${escapeHtml(fallbackDesc)}" />
+<meta property="og:image" content="${escapeHtml(fallbackImg)}" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta http-equiv="refresh" content="0;url=/" />
+</head><body></body></html>`);
   }
 
   let html = baseHtml;

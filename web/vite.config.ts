@@ -3,7 +3,17 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const rawSiteUrl = (env.VITE_SITE_URL || 'https://mrseed-web.onrender.com').trim().replace(/\/+$/, '');
+  const rawSiteUrl = (
+    env.VITE_SITE_URL ||
+    process.env.VITE_SITE_URL ||
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    process.env.VERCEL_URL ||
+    process.env.RENDER_EXTERNAL_URL ||
+    'https://mrseed-web.onrender.com'
+  )
+    .trim()
+    .replace(/\/+$/, '');
+
   const siteUrl =
     rawSiteUrl.startsWith('http://') || rawSiteUrl.startsWith('https://')
       ? rawSiteUrl
