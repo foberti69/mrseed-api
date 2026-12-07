@@ -24,9 +24,18 @@ func writeErr(w http.ResponseWriter, status int, msg string) {
 }
 
 func (h *PublicHandler) Health(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{
-		"status":  "ok",
-		"service": "mrseed-api",
+	stats, err := h.Store.GetAdminStats()
+	if err != nil {
+		writeErr(w, http.StatusServiceUnavailable, "database unavailable: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status":   "ok",
+		"service":  "mrseed-api",
+		"db":       "postgresql",
+		"banks":    stats.TotalBanks,
+		"products": stats.TotalProducts,
+		"orders":   stats.TotalOrders,
 	})
 }
 

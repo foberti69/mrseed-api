@@ -868,11 +868,11 @@ func (s *Store) SeedArgentinaCatalog() (map[string]int, error) {
 		}
 	}
 
-	// Sample orders (only if they don't exist yet)
-	var oid1, oid2, oid3 int64
+	// Sample orders from Mar del Plata, Buenos Aires (only if they don't exist yet)
+	var oid1, oid2, oid3, oid4 int64
 	if err := tx.QueryRow(`
 		INSERT INTO orders (order_number, customer_name, customer_email, customer_phone, shipping_address, city, province, payment_method, status, subtotal_list, total_paid, discount_amount, notes)
-		VALUES ('MRS-2026-0001', 'Martín González', 'martin.g@ejemplo.com.ar', '+54 9 11 5555-1234', 'Av. Santa Fe 2450 4B', 'CABA', 'Buenos Aires', 'transferencia', 'confirmado', 81600, 65280, 16320, 'Entregar por la tarde, paquete discreto')
+		VALUES ('MRS-2026-0001', 'Martín González', 'martin.mdp@ejemplo.com.ar', '+54 9 223 541-8820', 'Calle Güemes 3120, Piso 2', 'Mar del Plata', 'Buenos Aires', 'transferencia', 'confirmado', 81600, 65280, 16320, 'Envío moto en el día por zona Güemes, paquete discreto')
 		ON CONFLICT (order_number) DO NOTHING
 		RETURNING id`).Scan(&oid1); err == nil {
 		_, _ = tx.Exec(`
@@ -884,18 +884,19 @@ func (s *Store) SeedArgentinaCatalog() (map[string]int, error) {
 
 	if err := tx.QueryRow(`
 		INSERT INTO orders (order_number, customer_name, customer_email, customer_phone, shipping_address, city, province, payment_method, status, subtotal_list, total_paid, discount_amount, notes)
-		VALUES ('MRS-2026-0002', 'Lucía Fernández', 'lucia.f@ejemplo.com.ar', '+54 9 351 444-8899', 'Bv. Chacabuco 820', 'Córdoba', 'Córdoba', 'tarjeta', 'pendiente', 39000, 39000, 0, 'Retiro en sucursal correo')
+		VALUES ('MRS-2026-0002', 'Lucía Fernández', 'lucia.f@ejemplo.com.ar', '+54 9 223 618-4490', 'Av. Colón 2840, Depto 6B', 'Mar del Plata', 'Buenos Aires', 'tarjeta', 'pendiente', 53900, 53900, 0, 'Retiro por zona Centro o envío después de las 17 hs')
 		ON CONFLICT (order_number) DO NOTHING
 		RETURNING id`).Scan(&oid2); err == nil {
 		_, _ = tx.Exec(`
 			INSERT INTO order_items (order_id, product_id, variant_id, product_name, presentation, sku, quantity, unit_price)
-			VALUES ($1, $2, $3, 'Super Lemon Haze', 'Blíster x4', 'SRS-SLH-X4', 1, 39000)`,
-			oid2, productIDs["super-lemon-haze-srs"], variantIDs["SRS-SLH-X4"])
+			VALUES ($1, $2, $3, 'Super Lemon Haze', 'Blíster x4', 'SRS-SLH-X4', 1, 39000),
+			       ($1, $4, $5, 'Top Bloom Floración 500ml', 'Botella 500 ml', 'FER-FL-500', 1, 14900)`,
+			oid2, productIDs["super-lemon-haze-srs"], variantIDs["SRS-SLH-X4"], productIDs["fertilizante-floracion-500ml"], variantIDs["FER-FL-500"])
 	}
 
 	if err := tx.QueryRow(`
 		INSERT INTO orders (order_number, customer_name, customer_email, customer_phone, shipping_address, city, province, payment_method, status, subtotal_list, total_paid, discount_amount, notes)
-		VALUES ('MRS-2026-0003', 'Santiago Pereyra', 'santi.p@ejemplo.com.ar', '+54 9 261 612-3344', 'Av. Arístides Villanueva 415', 'Mendoza', 'Mendoza', 'transferencia', 'enviado', 210700, 168560, 42140, 'Enviar comprobante de seguimiento')
+		VALUES ('MRS-2026-0003', 'Santiago Pereyra', 'santi.pereyra@ejemplo.com.ar', '+54 9 223 502-7731', 'Av. Constitución 4650', 'Mar del Plata', 'Buenos Aires', 'transferencia', 'enviado', 210700, 168560, 42140, 'Kit indoor para zona Constitución, avisar por WhatsApp al llegar')
 		ON CONFLICT (order_number) DO NOTHING
 		RETURNING id`).Scan(&oid3); err == nil {
 		_, _ = tx.Exec(`
@@ -903,6 +904,18 @@ func (s *Store) SeedArgentinaCatalog() (map[string]int, error) {
 			VALUES ($1, $2, $3, 'Panel LED Full Spectrum 150W', '150W (80x80)', 'ACC-LED-150', 1, 151200),
 			       ($1, $4, $5, 'Maceta Geotextil 15L', 'Maceta 15L', 'ACC-GEO-15L', 2, 5440)`,
 			oid3, productIDs["panel-led-full-spectrum-150w"], variantIDs["ACC-LED-150"], productIDs["maceta-geotextil-15l"], variantIDs["ACC-GEO-15L"])
+	}
+
+	if err := tx.QueryRow(`
+		INSERT INTO orders (order_number, customer_name, customer_email, customer_phone, shipping_address, city, province, payment_method, status, subtotal_list, total_paid, discount_amount, notes)
+		VALUES ('MRS-2026-0004', 'Camila Álvarez', 'cami.alvarez@ejemplo.com.ar', '+54 9 223 495-1102', 'Bernardo de Irigoyen 3680 (Playa Grande)', 'Mar del Plata', 'Buenos Aires', 'transferencia', 'entregado', 60400, 48320, 12080, 'Entregado en portería Playa Grande')
+		ON CONFLICT (order_number) DO NOTHING
+		RETURNING id`).Scan(&oid4); err == nil {
+		_, _ = tx.Exec(`
+			INSERT INTO order_items (order_id, product_id, variant_id, product_name, presentation, sku, quantity, unit_price)
+			VALUES ($1, $2, $3, 'La Dotora OG', 'Blíster x4', 'RIQ-DOT-X4', 1, 24400),
+			       ($1, $4, $5, 'Growmix Multipro 80L', 'Bolsa 80L', 'SUS-GM-80L', 1, 23920)`,
+			oid4, productIDs["la-dotora-og"], variantIDs["RIQ-DOT-X4"], productIDs["growmix-multipro-80l"], variantIDs["SUS-GM-80L"])
 	}
 
 	if err := tx.Commit(); err != nil {
