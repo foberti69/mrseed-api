@@ -1,0 +1,148 @@
+function escapeHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function formatARS(amount) {
+  return '$' + Math.round(Number(amount) || 0).toLocaleString('es-AR');
+}
+
+function injectMeta(html, { title, description, image, url }) {
+  const safeTitle = escapeHtml(title);
+  const safeDesc = escapeHtml(description);
+  const safeImg = escapeHtml(image);
+  const safeUrl = escapeHtml(url);
+
+  return html
+    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
+    .replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="description" content="${safeDesc}" />`
+    )
+    .replace(
+      /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+      `<link rel="canonical" href="${safeUrl}" />`
+    )
+    .replace(
+      /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:url" content="${safeUrl}" />`
+    )
+    .replace(
+      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:title" content="${safeTitle}" />`
+    )
+    .replace(
+      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:description" content="${safeDesc}" />`
+    )
+    .replace(
+      /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image" content="${safeImg}" />`
+    )
+    .replace(
+      /<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image:secure_url" content="${safeImg}" />`
+    )
+    .replace(
+      /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image:alt" content="${safeTitle}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:title" content="${safeTitle}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:description" content="${safeDesc}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:image" content="${safeImg}" />`
+    );
+}
+
+async function fetchWithTimeout(url, asJson = true, timeoutMs = 4000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    return asJson ? await res.json() : await res.text();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export default async function handler(req, res) {
+  const proto = req.headers['x-forwarded-proto'] || 'https';
+  const host = req.headers['x-forwarded-host'] || req.headers.host || 'localhost';
+  const siteUrl = `${proto}://${host}`;
+
+  const rawApi = (process.env.VITE_API_URL || process.env.API_URL || 'https://mrseed-api.onrender.com')
+    .trim()
+    .replace(/\/+$/, '');
+  const apiBase = rawApi.startsWith('http') ? rawApi : `https://${rawApi}`;
+
+  const type = String(req.query.type || '');
+  const slug = String(req.query.slug || '');
+
+  const apiUrl =
+    type === 'producto' && slug
+      ? `${apiBase}/api/products/${encodeURIComponent(slug)}`
+      : type === 'banco' && slug
+        ? `${apiBase}/api/banks/${encodeURIComponent(slug)}`
+        : null;
+
+  const [baseHtml, data] = await Promise.all([
+    fetchWithTimeout(`${siteUrl}/index.html`, false, 4000),
+    apiUrl ? fetchWithTimeout(apiUrl, true, 4000) : Promise.resolve(null),
+  ]);
+
+  if (!baseHtml) {
+    res.status(302).setHeader('Location', '/');
+    return res.end();
+  }
+
+  let html = baseHtml;
+
+  if (type === 'producto' && data?.product) {
+    const p = data.product;
+    const bankName = data.bank?.name || p.bank_name || p.brand || 'MrSeed';
+    const firstVar = Array.isArray(p.variants) && p.variants.length > 0 ? p.variants[0] : null;
+    const priceText = firstVar ? `${formatARS(firstVar.price_cash)} ARS (20% OFF Transf.)` : '';
+    const ts = p.tech_sheet;
+    const parts = [
+      priceText,
+      p.subcategory,
+      ts?.thc_max ? `THC ${ts.thc_max}%` : '',
+      ts?.flowering_weeks || '',
+      p.short_description,
+    ].filter(Boolean);
+
+    html = injectMeta(baseHtml, {
+      title: `${p.name} — ${bankName} | MrSeed`,
+      description: parts.join(' · ').slice(0, 220),
+      image: p.main_image_url || `${siteUrl}/og-preview.jpg`,
+      url: `${siteUrl}/producto/${encodeURIComponent(slug)}`,
+    });
+  } else if (type === 'banco' && data?.bank) {
+    const b = data.bank;
+    html = injectMeta(baseHtml, {
+      title: `${b.name} — Catálogo Oficial | MrSeed`,
+      description:
+        b.description ||
+        `Genéticas oficiales de ${b.name} (${b.country}) con 20% OFF por transferencia y envíos discretos.`,
+      image: b.logo_url || `${siteUrl}/og-preview.jpg`,
+      url: `${siteUrl}/banco/${encodeURIComponent(slug)}`,
+    });
+  }
+
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+  res.status(200).send(html);
+}

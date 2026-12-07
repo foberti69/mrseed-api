@@ -1,0 +1,19 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/producto/:slug",
+      "destination": "/api/og?type=producto&slug=:slug"
+    },
+    {
+      "source": "/banco/:slug",
+      "destination": "/api/og?type=banco&slug=:slug"
+    },
+    {
+      "source": "/((?!api/|assets/|og-preview\\.jpg|favicon\\.svg).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
