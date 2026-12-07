@@ -12,7 +12,7 @@
       "destination": "/api/og?type=banco&slug=:slug"
     },
     {
-      "source": "/((?!api/|assets/|og-preview\\.jpg|favicon\\.svg).*)",
+      "source": "/((?!api/|assets/|og-preview\\.jpg|favicon\\.svg|robots\\.txt).*)",
       "destination": "/index.html"
     }
   ]
