@@ -161,27 +161,8 @@ export function Header() {
           )}
         </search>
 
-        {/* Admin & Cart Actions */}
+        {/* Cart Action */}
         <div className="flex items-center gap-3 shrink-0">
-          <a
-            href={
-              import.meta.env.VITE_ADMIN_URL
-                ? import.meta.env.VITE_ADMIN_URL.startsWith('http')
-                  ? import.meta.env.VITE_ADMIN_URL
-                  : `https://${import.meta.env.VITE_ADMIN_URL}`
-                : 'http://localhost:5174'
-            }
-            target="_blank"
-            rel="noreferrer"
-            title="Panel Administrador"
-            aria-label="Panel Administrador"
-            className="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-sage text-on-surface transition-colors duration-state-change ease-state-change hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              admin_panel_settings
-            </span>
-          </a>
-
           <button
             type="button"
             onClick={openCart}
