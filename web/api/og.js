@@ -10,6 +10,16 @@ function formatARS(amount) {
   return '$' + Math.round(Number(amount) || 0).toLocaleString('es-AR');
 }
 
+function normalizeOgImage(imgUrl, fallback) {
+  if (!imgUrl) return fallback;
+  // Ensure Unsplash serves exact 1200x630 JPEG (WhatsApp rejects WebP/AVIF or mismatched og:image:width/height)
+  if (imgUrl.includes('images.unsplash.com')) {
+    const base = imgUrl.split('?')[0];
+    return `${base}?fm=jpg&fit=crop&w=1200&h=630&q=80`;
+  }
+  return imgUrl;
+}
+
 function injectMeta(html, { title, description, image, url }) {
   const safeTitle = escapeHtml(title);
   const safeDesc = escapeHtml(description);
@@ -25,6 +35,14 @@ function injectMeta(html, { title, description, image, url }) {
     .replace(
       /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
       `<link rel="canonical" href="${safeUrl}" />`
+    )
+    .replace(
+      /<link\s+rel="image_src"\s+href="[^"]*"\s*\/?>/i,
+      `<link rel="image_src" href="${safeImg}" />`
+    )
+    .replace(
+      /<meta\s+itemprop="image"\s+content="[^"]*"\s*\/?>/i,
+      `<meta itemprop="image" content="${safeImg}" />`
     )
     .replace(
       /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
@@ -147,7 +165,7 @@ export default async function handler(req, res) {
     html = injectMeta(baseHtml, {
       title: `${p.name} — ${bankName} | MrSeed`,
       description: parts.join(' · ').slice(0, 220),
-      image: p.main_image_url || `${siteUrl}/og-preview.jpg`,
+      image: normalizeOgImage(p.main_image_url, `${siteUrl}/og-preview.jpg`),
       url: `${siteUrl}/producto/${encodeURIComponent(slug)}`,
     });
   } else if (type === 'banco' && data?.bank) {
@@ -157,7 +175,7 @@ export default async function handler(req, res) {
       description:
         b.description ||
         `Genéticas oficiales de ${b.name} (${b.country}) con 20% OFF por transferencia y envíos discretos.`,
-      image: b.logo_url || `${siteUrl}/og-preview.jpg`,
+      image: normalizeOgImage(b.logo_url, `${siteUrl}/og-preview.jpg`),
       url: `${siteUrl}/banco/${encodeURIComponent(slug)}`,
     });
   }
